@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Calo">
+<meta name="theme-color" content="#f5f6f8">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/apple-touch-icon.png">
+<title>Sổ calo</title>
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--ink:#17171c;--mute:#6e6e78;--line:#ebebe8;--accent:#fc5200;--good:#0f9d61;--over:#d92d4a}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:480px;margin:auto;padding:calc(env(safe-area-inset-top) + 16px) 16px 150px}
+h1{font-size:28px;font-weight:800;letter-spacing:-.02em}h2{font-size:17px;font-weight:800;margin-bottom:12px}
+.card{background:var(--card);border-radius:18px;padding:18px;margin-top:12px;box-shadow:0 1px 2px #0000000a,0 4px 16px #0000000a}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mute{color:var(--mute);font-size:13px}.big{font-size:40px;font-weight:800;letter-spacing:-.02em}
+.good{color:var(--good)}.over{color:var(--over)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;touch-action:manipulation;transition:transform .12s}
+button:active{transform:scale(.96)}
+.btn{background:var(--accent);color:#fff;border-radius:99px;padding:14px 18px;font-weight:700;width:100%;margin-top:12px}
+.btn.ghost{background:var(--card);color:var(--accent);border:1.5px solid var(--accent)}
+.btn:disabled{opacity:.6}
+input,select,textarea{font-size:16px;width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;margin-top:6px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+label{display:block;margin-top:10px;font-size:14px;font-weight:600}
+.streak{background:#fff0e8;color:#c23f00;font-weight:700;font-size:13px;padding:6px 12px;border-radius:99px}
+.week{display:grid;grid-template-columns:36px repeat(7,1fr) 36px;align-items:center;margin-top:12px}
+.week button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--mute);padding:4px 0}
+.week b{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:14px;color:var(--ink);background:var(--card);border:2px solid var(--line)}
+.week b.good{background:var(--good);border-color:var(--good);color:#fff}.week b.over{background:var(--over);border-color:var(--over);color:#fff}
+.week .on b{outline:2.5px solid var(--ink);outline-offset:2px}.week button:disabled{opacity:.3}
+.week .arrow{font-size:24px;color:var(--accent)}
+.ring{display:block;width:220px;margin:0 auto}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;margin-top:14px;border-top:1px solid var(--line);padding-top:12px;text-align:center}
+.stats>*+*{border-left:1px solid var(--line)}
+.stats strong{display:block;font-size:22px;font-weight:800}
+ul{list-style:none;padding:0}li{display:flex;gap:8px;padding:12px 0;border-top:1px solid var(--line)}li span:first-child{flex:1}
+li button{color:var(--mute);padding:0 4px}
+.fab{position:fixed;right:max(20px,calc(50% - 220px));bottom:calc(env(safe-area-inset-bottom) + 84px);width:60px;height:60px;border-radius:50%;background:var(--accent);color:#fff;font-size:32px;box-shadow:0 8px 20px #fc520055}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fffffff2;backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;max-width:160px;padding:16px;color:var(--mute);font-weight:600}nav button.on{color:var(--accent);font-weight:800}
+dialog{max-height:88dvh;overflow:auto;border:0;border-radius:24px 24px 0 0;padding:22px 20px calc(env(safe-area-inset-bottom) + 16px);width:100%;max-width:480px;margin:auto auto 0;color:var(--ink)}
+dialog::backdrop{background:#0007}dialog[open]{animation:up .25s ease-out}
+dialog img{display:block;max-width:100%;max-height:56dvh;margin:auto;border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:10px 0;text-align:right;border-top:1px solid var(--line)}
+td:first-child,th:first-child{text-align:left}th{color:var(--mute);font-weight:600;border-top:0}
+svg text{font-size:11px;fill:var(--mute)}
+.seg{display:flex;background:var(--line);border-radius:99px;padding:3px;margin-top:12px}
+.seg button{flex:1;padding:9px;border-radius:99px;font-weight:600}.seg button.on{background:var(--ink);color:#fff}
+@keyframes up{from{transform:translateY(60px);opacity:0}}
+@keyframes fade{from{transform:translateY(10px);opacity:0}}
+@keyframes draw{from{stroke-dasharray:0 999}}
+@keyframes grow{from{transform:scaleY(0)}}
+@keyframes line{from{stroke-dashoffset:1}}
+.anim>.card{animation:fade .35s ease-out backwards}.anim>.card:nth-of-type(2){animation-delay:.07s}.anim>.card:nth-of-type(n+3){animation-delay:.14s}
+.anim .arc{animation:draw .8s ease-out}
+.anim .bar{transform-origin:0 72px;animation:grow .6s ease-out backwards}
+.anim .trend{stroke-dasharray:1;animation:line 1s ease-out}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<dialog id="dlg"></dialog>
+<script>
+const $ = (s) => document.querySelector(s);
+const store = {
+  get(){ try { return localStorage.getItem('token') || '' } catch { return this.v || '' } },
+  set(v){ this.v = v; try { localStorage.setItem('token', v) } catch {} }
+};
+let data, tab = 'day', sel, range = 7, lastView;
+
+const fmt = (n) => Math.round(n).toLocaleString('vi-VN');
+const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n));
+const cls = (n) => n > 0 ? 'over' : 'good';
+const esc = (s) => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const addDays = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+const short = (d) => d.slice(8) + '/' + d.slice(5, 7);
+
+function info(day) {
+  const d = data.days.find(x => x.day === day);
+  const meals = d?.meals || [];
+  const eaten = meals.reduce((s, m) => s + m.kcal, 0);
+  const resting = d?.resting_kcal ?? data.settings.resting_kcal;
+  const active = d?.active_kcal || 0;
+  return { day, meals, eaten, resting, active, burned: resting + active, diff: eaten - resting - active, logged: meals.length > 0 };
+}
+
+async function api(body, path = '/api/data') {
+  const r = await fetch(path, {
+    method: body ? 'POST' : 'GET',
+    headers: { Authorization: 'Bearer ' + store.get(), 'Content-Type': 'application/json' },
+    body: body && JSON.stringify(body)
+  });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { logout(); throw new Error('401'); }
+  if (!r.ok) throw new Error(j.error || 'Không kết nối được máy chủ');
+  return j;
+}
+
+async function load() {
+  try {
+    const next = await api();
+    if (!sel || (data && sel === data.today)) sel = next.today;
+    data = next;
+    if (!data.settings.resting_kcal) tab = 'settings';
+    render();
+  } catch (e) {
+    if (e.message !== '401') $('#app').innerHTML = `<div class="card">${esc(e.message)}<button class="btn" onclick="load()">Thử lại</button></div>`;
+  }
+}
+async function send(body) {
+  try { await api(body); await load(); return true; }
+  catch (e) { if (e.message !== '401') alert(e.message); return false; }
+}
+
+function logout() {
+  store.set(''); data = sel = lastView = undefined; tab = 'day';
+  $('#dlg').close(); login();
+}
+function login(register = false) {
+  $('#app').classList.remove('anim');
+  $('#app').innerHTML = `<form class="card" id="f"><h1>Sổ calo</h1>
+    <label>Tên đăng nhập<input name="username" autocomplete="username" autocapitalize="none" autocorrect="off" required minlength="3" maxlength="20"></label>
+    <label>Mật khẩu<input name="password" type="password" autocomplete="${register ? 'new-password' : 'current-password'}" required minlength="8"></label>
+    <button class="btn">${register ? 'Tạo tài khoản' : 'Đăng nhập'}</button>
+    ${register ? '<p class="mute" style="margin-top:10px">Không có email nên hãy nhớ kỹ mật khẩu.</p>' : ''}
+    <button type="button" class="btn ghost" id="sw">${register ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Đăng ký'}</button></form>`;
+  $('#sw').onclick = () => login(!register);
+  $('#f').onsubmit = async (e) => {
+    e.preventDefault();
+    const b = e.target.querySelector('.btn'); b.disabled = true;
+    try {
+      const r = await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: register ? 'register' : 'login', ...Object.fromEntries(new FormData(e.target)) }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'Không kết nối được máy chủ');
+      store.set(j.token); await load();
+    } catch (err) { alert(err.message); b.disabled = false; }
+  };
+}
+
+function modal(title, fields, onSave) {
+  const d = $('#dlg');
+  d.innerHTML = `<form><h2>${title}</h2>${fields}<button class="btn">Lưu</button><button type="button" id="x" style="width:100%;padding:10px" class="mute">Hủy</button></form>`;
+  d.querySelector('#x').onclick = () => d.close();
+  d.querySelector('form').onsubmit = async (e) => {
+    e.preventDefault();
+    const b = e.target.querySelector('.btn'); b.disabled = true;
+    if (await onSave(Object.fromEntries(new FormData(e.target)))) d.close(); else b.disabled = false;
+  };
+  d.showModal();
+}
+const addMeal = () => modal('Thêm calo ăn vào',
+  `<label>Số calo<input name="kcal" type="number" inputmode="numeric" min="1" max="10000" required autofocus></label><label>Món (không bắt buộc)<input name="name" maxlength="80" placeholder="Bữa trưa"></label>`,
+  (v) => send({ action: 'addMeal', day: sel, ...v }));
+const editActive = () => modal('Calo vận động',
+  `<label>Tổng calo vận động trong ngày<input name="kcal" type="number" inputmode="numeric" min="0" max="10000" value="${info(sel).active}" required></label>`,
+  (v) => send({ action: 'setActive', day: sel, ...v }));
+const delMeal = (id) => confirm('Xóa mục này?') && send({ action: 'deleteMeal', id });
+
+// Thu nhỏ ảnh trước khi gửi cho nhẹ
+async function shrink(file) {
+  const url = URL.createObjectURL(file), img = new Image();
+  img.src = url; await img.decode();
+  const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(url);
+  return c.toDataURL('image/jpeg', 0.8).split(',')[1];
+}
+
+function askAI() {
+  const d = $('#dlg'), day = sel;
+  d.innerHTML = `<form><h2>Ước tính bằng AI</h2>
+    <label>Ảnh món ăn<input name="photo" type="file" accept="image/*"></label>
+    <label>Mô tả<textarea name="text" rows="3" maxlength="1000" placeholder="1 tô phở bò, 1 ly cà phê sữa"></textarea></label>
+    <div id="out"></div><button class="btn" id="go">Phân tích</button>
+    <button type="button" id="x" style="width:100%;padding:10px" class="mute">Hủy</button></form>`;
+  const form = d.querySelector('form'), out = d.querySelector('#out'), go = d.querySelector('#go');
+  let items = null;
+  d.querySelector('#x').onclick = () => d.close();
+  // Đổi ảnh hoặc mô tả thì phải phân tích lại
+  const reset = (e) => { if (e.target.name) { items = null; out.innerHTML = ''; go.textContent = 'Phân tích'; } };
+  form.elements.photo.onchange = form.elements.text.oninput = reset;
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    go.disabled = true;
+    try {
+      if (items) {
+        const list = [...out.querySelectorAll('.it')].map(r => ({ name: r.querySelector('.n').value, kcal: r.querySelector('.k').value }))
+          .filter(i => Number(i.kcal) > 0);
+        if (!list.length) throw new Error('Không có món nào để lưu');
+        if (await send({ action: 'addMeals', day, items: list })) d.close();
+        return;
+      }
+      const file = form.elements.photo.files[0], text = form.elements.text.value.trim();
+      if (!file && !text) throw new Error('Chọn ảnh hoặc nhập món ăn');
+      go.textContent = 'Đang phân tích…';
+      const image = file ? await shrink(file) : undefined;
+      const res = await api({ text, image }, '/api/ai');
+      if (!res.items.length) throw new Error('Không nhận ra món ăn, hãy mô tả rõ hơn');
+      items = res.items;
+      out.innerHTML = '<p class="mute" style="margin-top:12px">Số ước tính, sửa lại nếu cần. Xóa trắng ô calo để bỏ món.</p>' + items.map(i =>
+        `<div class="it" style="display:grid;grid-template-columns:1fr 90px;gap:8px"><input class="n" aria-label="Tên món" value="${esc(i.name)}" maxlength="80"><input class="k" aria-label="Calo" type="number" inputmode="numeric" min="1" max="10000" value="${i.kcal}"></div>`).join('');
+      go.textContent = 'Lưu vào ngày ' + short(day);
+    } catch (err) {
+      if (err.message !== '401') alert(err.message);
+      if (!items) go.textContent = 'Phân tích';
+    } finally { go.disabled = false; }
+  };
+  d.showModal();
+}
+
+// Số ngày liên tiếp có ghi đồ ăn (hôm nay chưa ghi thì tính đến hôm qua)
+function streak() {
+  let d = info(data.today).logged ? data.today : addDays(data.today, -1), n = 0;
+  while (info(d).logged) { n++; d = addDays(d, -1); }
+  return n;
+}
+const weekday = (d) => ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][new Date(d).getUTCDay()];
+function step(n) { const d = addDays(sel, n); sel = d > data.today ? data.today : d; render(); }
+
+function chart(days) {
+  const max = Math.max(500, ...days.filter(d => d.logged).map(d => Math.abs(d.diff)));
+  const bars = days.map((d, i) => {
+    const h = d.logged ? Math.max(3, Math.abs(d.diff) / max * 52) : 0, cx = 24 + i * 48;
+    return `${d.logged ? `<rect class="bar" x="${cx - 12}" y="${d.diff > 0 ? 72 - h : 72}" width="24" height="${h}" rx="6" fill="var(--${cls(d.diff)})"/>
+      <text x="${cx}" y="${d.diff > 0 ? 68 - h : 83 + h}" text-anchor="middle">${signed(d.diff)}</text>` : ''}
+      <text x="${cx}" y="150" text-anchor="middle">${short(d.day)}</text>`;
+  }).join('');
+  return `<svg viewBox="0 0 336 156" width="100%"><line x1="0" x2="336" y1="72" y2="72" stroke="var(--line)"/>${bars}</svg>`;
+}
+
+function dayView() {
+  const x = info(sel), C = 2 * Math.PI * 92;
+  const part = x.burned ? Math.min(x.eaten / x.burned, 1) : 0;
+  const color = x.diff > 0 ? 'var(--over)' : 'var(--good)';
+  const back = Math.floor((Date.parse(data.today) - Date.parse(sel)) / 864e5 / 7) * 7;
+  const end = addDays(data.today, -back);
+  const strip = [...Array(7)].map((_, i) => info(addDays(end, i - 6))).map(d =>
+    `<button class="${d.day === sel ? 'on' : ''}" aria-label="${short(d.day)}${d.logged ? ', ' + signed(d.diff) : ''}" onclick="sel='${d.day}';render()">${weekday(d.day)}<b class="${d.logged ? cls(d.diff) : ''}">${Number(d.day.slice(8))}</b></button>`).join('');
+  const n = streak();
+  return `
+  <div class="row"><h1>${sel === data.today ? 'Hôm nay' : short(sel)}</h1>${n ? `<span class="streak">🔥 ${n} ngày liên tiếp</span>` : ''}</div>
+  <div class="week"><button class="arrow" aria-label="Tuần trước" onclick="step(-7)">‹</button>${strip}<button class="arrow" aria-label="Tuần sau" ${back ? '' : 'disabled'} onclick="step(7)">›</button></div>
+  <div class="card">
+    <svg class="ring" viewBox="0 0 220 220">
+      <circle cx="110" cy="110" r="92" fill="none" stroke="var(--line)" stroke-width="16"/>
+      ${part ? `<circle class="arc" cx="110" cy="110" r="92" fill="none" stroke="${color}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${part * C} ${C}" transform="rotate(-90 110 110)"/>` : ''}
+      <text x="110" y="120" text-anchor="middle" ${x.logged ? `data-count="${x.diff}"` : ''} style="font-size:${x.logged ? 46 : 20}px;font-weight:800;fill:${x.logged ? color : 'var(--mute)'}">${x.logged ? signed(x.diff) : 'Chưa nhập'}</text>
+      <text x="110" y="146" text-anchor="middle" style="font-size:13px">${x.logged ? (x.diff > 0 ? 'kcal dư' : x.diff < 0 ? 'kcal âm' : 'cân bằng') : 'bấm + để thêm'}</text>
+    </svg>
+    <div class="stats">
+      <button onclick="addMeal()"><span class="mute">Ăn vào</span><strong>${fmt(x.eaten)}</strong></button>
+      <button onclick="editActive()"><span class="mute">Vận động ✎</span><strong>${fmt(x.active)}</strong></button>
+      <div><span class="mute">Nghỉ</span><strong>${fmt(x.resting)}</strong></div>
+    </div>
+  </div>
+  <button class="btn" onclick="askAI()">✨ Ước tính bằng AI</button>
+  <div class="card"><h2>Đã ăn</h2><ul>${x.meals.length ? [...x.meals].sort((a, b) => a.id - b.id).map(m =>
+    `<li><span>${esc(m.name || 'Không tên')}</span><span><b>${fmt(m.kcal)}</b> kcal</span><button aria-label="Xóa" onclick="delMeal(${Number(m.id)})">✕</button></li>`).join('') : '<li class="mute">Chưa có mục nào</li>'}</ul></div>
+  <div class="card"><h2>7 ngày</h2>${chart([...Array(7)].map((_, i) => info(addDays(sel, i - 6))))}<div class="mute">Cột lên là dư, cột xuống là âm.</div></div>
+  <button class="fab" aria-label="Thêm calo" onclick="addMeal()">+</button>`;
+}
+
+function period(n) {
+  const from = addDays(data.today, 1 - n);
+  const days = [...Array(n)].map((_, i) => info(addDays(from, i)));
+  const list = days.filter(d => d.logged);
+  const total = list.reduce((s, d) => s + d.diff, 0);
+  return { from, days, list, total, avg: list.length ? total / list.length : 0, low: list.filter(d => d.diff < 0).length, active: list.reduce((s, d) => s + d.active, 0) };
+}
+
+function sumView() {
+  const { list, total, avg, low, active } = period(range);
+  let run = 0;
+  const pts = [0, ...list.map(d => run += d.diff)];
+  const lo = Math.min(...pts), span = (Math.max(...pts) - lo) || 1;
+  const xy = pts.map((v, i) => `${4 + i / (pts.length - 1 || 1) * 328},${96 - (v - lo) / span * 88}`).join(' ');
+  return `<h1>Tiến trình</h1>
+  <div class="seg"><button class="${range === 7 ? 'on' : ''}" onclick="range=7;render()">Tuần</button><button class="${range === 30 ? 'on' : ''}" onclick="range=30;render()">Tháng</button></div>
+  ${!list.length ? '<div class="card mute">Chưa có ngày nào nhập calo ăn vào.</div>' : `
+  <div class="card"><div class="mute">Tổng chênh lệch ${range} ngày</div><div class="big ${cls(total)}" data-count="${total}">${signed(total)}</div>
+    <div class="stats"><div><span class="mute">TB/ngày</span><strong>${signed(avg)}</strong></div><div><span class="mute">Ngày âm</span><strong>${low}/${list.length}</strong></div><div><span class="mute">Vận động</span><strong>${fmt(active)}</strong></div></div></div>
+  <button class="btn" onclick="shareImage()">Chia sẻ ảnh ${range === 7 ? 'tuần' : 'tháng'}</button>
+  <div class="card"><h2>Xu hướng cộng dồn</h2><svg viewBox="0 0 336 104" width="100%"><polyline class="trend" pathLength="1" points="${xy}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
+  <div class="card"><table><tr><th>Ngày</th><th>Ăn</th><th>Đốt</th><th>Chênh</th></tr>${[...list].reverse().map(d =>
+    `<tr><td>${short(d.day)}</td><td>${fmt(d.eaten)}</td><td>${fmt(d.burned)}</td><td class="${cls(d.diff)}"><b>${signed(d.diff)}</b></td></tr>`).join('')}</table></div>`}`;
+}
+
+// Vẽ ảnh 9:16 ngay trên máy, không gửi lên server
+function drawCard(n) {
+  const p = period(n), c = document.createElement('canvas');
+  c.width = 1080; c.height = 1920;
+  const g = c.getContext('2d');
+  const text = (t, x, y, size, color = '#fff', weight = 800, align = 'left') => {
+    g.fillStyle = color; g.textAlign = align;
+    g.font = `${weight} ${size}px -apple-system, "Segoe UI", Roboto, sans-serif`;
+    g.fillText(t, x, y);
+  };
+  const box = (x, y, w, h, r, color) => {
+    g.fillStyle = color; g.beginPath();
+    g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.fill();
+  };
+  g.fillStyle = '#17171c'; g.fillRect(0, 0, 1080, 1920);
+  box(80, 110, 120, 12, 6, '#fc5200');
+  text(n === 7 ? 'TUẦN CỦA TÔI' : 'THÁNG CỦA TÔI', 80, 220, 64);
+  text(`${short(p.from)} – ${short(data.today)}`, 80, 285, 38, '#a5a5b0', 500);
+  text(signed(p.total), 80, 540, 190, p.total > 0 ? '#ff6b81' : '#35d08a');
+  text(`kcal ${p.total > 0 ? 'dư' : 'âm'} trong ${p.list.length} ngày đã ghi`, 80, 610, 38, '#a5a5b0', 500);
+  [['TB/ngày', signed(p.avg)], ['Ngày âm', `${p.low}/${p.list.length}`], ['Vận động', fmt(p.active)]].forEach(([k, v], i) => {
+    text(k, 80 + i * 320, 730, 34, '#a5a5b0', 500);
+    text(v, 80 + i * 320, 805, 64);
+  });
+  box(50, 900, 980, 820, 40, '#24242b');
+  const mid = 1280, max = Math.max(500, ...p.list.map(d => Math.abs(d.diff))), w = 900 / n;
+  g.fillStyle = '#44444f'; g.fillRect(90, mid - 1, 900, 2);
+  p.days.forEach((d, i) => {
+    const x = 90 + i * w, cx = x + w / 2;
+    if (d.logged) {
+      const h = Math.max(8, Math.abs(d.diff) / max * 290), bw = w * .62, up = d.diff > 0;
+      box(cx - bw / 2, up ? mid - h : mid, bw, h, Math.min(12, bw / 2, h / 2), up ? '#ff6b81' : '#35d08a');
+      if (n === 7) text(signed(d.diff), cx, up ? mid - h - 16 : mid + h + 40, 30, '#fff', 700, 'center');
+    }
+    if (n === 7 || i % 7 === 0 || i === n - 1 && i % 7 > 2) text(short(d.day), cx, 1675, 26, '#a5a5b0', 500, 'center');
+  });
+  text('Sổ calo', 540, 1830, 40, '#fc5200', 800, 'center');
+  return c;
+}
+
+function shareImage() {
+  const n = range, d = $('#dlg'), name = `so-calo-${n === 7 ? 'tuan' : 'thang'}-${data.today}.png`;
+  d.innerHTML = `<img alt="Ảnh tiến trình"><button class="btn" id="share" disabled>Chia sẻ / Lưu ảnh</button><button id="x" style="width:100%;padding:10px" class="mute">Đóng</button>`;
+  d.querySelector('#x').onclick = () => d.close();
+  const c = drawCard(n);
+  d.querySelector('img').src = c.toDataURL('image/png');
+  c.toBlob((blob) => {
+    const file = new File([blob], name, { type: 'image/png' });
+    const b = d.querySelector('#share'); b.disabled = false;
+    b.onclick = async () => {
+      if (navigator.canShare?.({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== 'AbortError') alert('Không chia sẻ được, hãy nhấn giữ vào ảnh để lưu'); }
+      } else {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      }
+    };
+  });
+  d.showModal();
+}
+
+function settingsView() {
+  const s = data.settings;
+  return `<h1>Cài đặt</h1>
+  <form class="card" id="set">
+    <label>Giới tính<select name="sex" required><option value="">Chọn</option><option value="male" ${s.sex === 'male' ? 'selected' : ''}>Nam</option><option value="female" ${s.sex === 'female' ? 'selected' : ''}>Nữ</option></select></label>
+    <label>Cân nặng (kg)<input name="weight_kg" type="number" step="0.1" min="25" max="300" value="${s.weight_kg ?? ''}" required></label>
+    <label>Chiều cao (cm)<input name="height_cm" type="number" min="100" max="250" value="${s.height_cm ?? ''}" required></label>
+    <label>Tuổi<input name="age" type="number" min="18" max="110" value="${s.age ?? ''}" required></label>
+    <button class="btn">Lưu</button>
+  </form>
+  <div class="card"><div class="mute">Calo nghỉ mỗi ngày (ước tính)</div><div class="big">${fmt(s.resting_kcal)} kcal</div></div>
+  <div class="card"><h2>Key Gemini của bạn</h2>
+    <div class="mute">${s.gemini_hint ? 'Đã lưu key kết thúc bằng ••••' + esc(s.gemini_hint) : 'Chưa có key. Tạo tại aistudio.google.com để dùng phần AI.'}<br>Gói miễn phí: Google được dùng ảnh và nội dung gửi lên để cải thiện sản phẩm.</div>
+    <form id="gem"><input name="key" type="password" autocomplete="off" placeholder="Dán key vào đây" required><button class="btn">Lưu key</button></form>
+    ${s.gemini_hint ? '<button class="btn ghost" onclick="removeKey()">Xóa key</button>' : ''}</div>
+  <div class="card"><h2>Shortcut trên iPhone</h2>
+    <div class="mute">URL: ${esc(location.origin)}/api/active<br>${s.has_shortcut ? 'Đã có mã. Tạo mã mới thì mã cũ hết dùng được.' : 'Tạo mã riêng để gửi calo vận động.'}</div>
+    <button class="btn ghost" onclick="newToken()">Tạo mã Shortcut</button></div>
+  <div class="card"><h2>Tài khoản: ${esc(s.username)}</h2>
+    <button class="btn ghost" onclick="changePassword()">Đổi mật khẩu</button>
+    <button class="btn ghost" onclick="logout()">Đăng xuất</button></div>`;
+}
+
+function render() {
+  const views = { day: dayView, sum: sumView, settings: settingsView };
+  $('#app').innerHTML = views[tab]() + `<nav>${[['day','Hôm nay'],['sum','Tiến trình'],['settings','Cài đặt']].map(([k, t]) =>
+    `<button class="${tab === k ? 'on' : ''}" onclick="tab='${k}';render()">${t}</button>`).join('')}</nav>`;
+  const view = [tab, sel, range].join();
+  const fresh = view !== lastView; lastView = view;
+  $('#app').classList.toggle('anim', fresh);
+  if (fresh && !matchMedia('(prefers-reduced-motion:reduce)').matches) countUp();
+  const gem = $('#gem');
+  if (gem) gem.onsubmit = async (e) => {
+    e.preventDefault();
+    if (await send({ action: 'saveGemini', key: new FormData(gem).get('key') })) alert('Đã lưu key');
+  };
+  const f = $('#set');
+  if (f) f.onsubmit = async (e) => {
+    e.preventDefault();
+    if (await send({ action: 'saveSettings', ...Object.fromEntries(new FormData(f)) })) { tab = 'day'; render(); }
+  };
+}
+
+// Số đếm lên khi mở màn hình
+function countUp() {
+  document.querySelectorAll('[data-count]').forEach((el) => {
+    const to = Number(el.dataset.count), t0 = performance.now();
+    const tick = (t) => {
+      const k = Math.min(1, Math.max(0, (t - t0) / 700));
+      el.textContent = signed(to * (1 - (1 - k) ** 3));
+      if (k < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+const removeKey = () => confirm('Xóa key Gemini?') && send({ action: 'saveGemini', key: '' });
+async function newToken() {
+  if (data.settings.has_shortcut && !confirm('Mã cũ sẽ hết dùng được. Tiếp tục?')) return;
+  try {
+    const { token } = await api({ action: 'newShortcutToken' });
+    const d = $('#dlg');
+    d.innerHTML = `<h2>Mã Shortcut của bạn</h2><p class="mute">Chỉ hiện một lần. Trong Shortcut, mục Authorization dán cả dòng dưới đây.</p><textarea rows="3" readonly>Bearer ${esc(token)}</textarea><button class="btn" id="cp">Sao chép</button><button id="x" style="width:100%;padding:10px" class="mute">Đóng</button>`;
+    d.querySelector('#x').onclick = () => d.close();
+    d.querySelector('#cp').onclick = (e) => navigator.clipboard.writeText('Bearer ' + token)
+      .then(() => e.target.textContent = 'Đã chép', () => d.querySelector('textarea').select());
+    d.showModal();
+    await load();
+  } catch (e) { if (e.message !== '401') alert(e.message); }
+}
+const changePassword = () => modal('Đổi mật khẩu',
+  `<label>Mật khẩu hiện tại<input name="current" type="password" autocomplete="current-password" required></label><label>Mật khẩu mới<input name="next" type="password" autocomplete="new-password" minlength="8" required></label>`,
+  async (v) => {
+    try { store.set((await api({ action: 'changePassword', ...v })).token); alert('Đã đổi mật khẩu'); return true; }
+    catch (e) { if (e.message !== '401') alert(e.message); return false; }
+  });
+
+document.addEventListener('visibilitychange', () => !document.hidden && data && !$('#dlg').open && load());
+store.get() ? load() : login();
+</script>
+</body>
+</html>
