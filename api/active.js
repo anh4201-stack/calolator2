@@ -22,10 +22,9 @@ export default async function handler(req, res) {
   const kcal = Math.round(parseKcal(req.body?.kcal));
   if (!isDay(day) || !(kcal >= 0 && kcal <= 10000)) return res.status(400).json({ error: 'Dữ liệu không hợp lệ' });
   try {
-    // Link riêng ?key=... là đủ; vẫn nhận header Authorization kiểu cũ
-    const token = String(req.query?.key || bearer(req));
+    const token = bearer(req);
     const [user] = token ? await db(`users?shortcut_hash=eq.${sha256(token)}`) : [];
-    if (!user) return res.status(401).json({ error: 'Link không đúng, hãy tạo link mới trong Cài đặt' });
+    if (!user) return res.status(401).json({ error: 'Sai mã bí mật' });
     await setActive(user, day, kcal);
     return res.json({ ok: true, day, active_kcal: kcal });
   } catch (e) {
