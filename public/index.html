@@ -43,13 +43,19 @@ ul{list-style:none;padding:0}li{display:flex;gap:8px;padding:12px 0;border-top:1
 li button{color:var(--mute);padding:0 4px}
 .fab{position:fixed;right:max(20px,calc(50% - 220px));bottom:calc(env(safe-area-inset-bottom) + 84px);width:60px;height:60px;border-radius:50%;background:var(--accent);color:#fff;font-size:32px;box-shadow:0 8px 20px #fc520055}
 nav{position:fixed;left:0;right:0;bottom:0;background:#fffffff2;backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;max-width:160px;padding:16px;color:var(--mute);font-weight:600}nav button.on{color:var(--accent);font-weight:800}
+nav button{flex:1;max-width:160px;padding:16px 4px;white-space:nowrap;font-size:14px;color:var(--mute);font-weight:600}nav button.on{color:var(--accent);font-weight:800}
 dialog{max-height:88dvh;overflow:auto;border:0;border-radius:24px 24px 0 0;padding:22px 20px calc(env(safe-area-inset-bottom) + 16px);width:100%;max-width:480px;margin:auto auto 0;color:var(--ink)}
 dialog::backdrop{background:#0007}dialog[open]{animation:up .25s ease-out}
 dialog img{display:block;max-width:100%;max-height:56dvh;margin:auto;border-radius:14px}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:10px 0;text-align:right;border-top:1px solid var(--line)}
 td:first-child,th:first-child{text-align:left}th{color:var(--mute);font-weight:600;border-top:0}
 svg text{font-size:11px;fill:var(--mute)}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.bar-bg{height:10px;background:var(--line);border-radius:9px;overflow:hidden;margin:4px 0 14px}.bar-bg i{display:block;height:100%;border-radius:9px}
+.anim .bar-bg i{animation:wide .7s ease-out}@keyframes wide{from{width:0}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chips button{padding:8px 14px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:600}
+.chips button.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .seg{display:flex;background:var(--line);border-radius:99px;padding:3px;margin-top:12px}
 .seg button{flex:1;padding:9px;border-radius:99px;font-weight:600}.seg button.on{background:var(--ink);color:#fff}
 @keyframes up{from{transform:translateY(60px);opacity:0}}
@@ -70,10 +76,10 @@ svg text{font-size:11px;fill:var(--mute)}
 <script>
 const $ = (s) => document.querySelector(s);
 const store = {
-  get(){ try { return localStorage.getItem('token') || '' } catch { return this.v || '' } },
-  set(v){ this.v = v; try { localStorage.setItem('token', v) } catch {} }
+  get(){ try { return localStorage.getItem('pw') || '' } catch { return this.v || '' } },
+  set(v){ this.v = v; try { localStorage.setItem('pw', v) } catch {} }
 };
-let data, tab = 'day', sel, range = 7, lastView;
+let data, tab = 'day', sel, range = 7, lastView, metric = 'weight';
 
 const fmt = (n) => Math.round(n).toLocaleString('vi-VN');
 const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n));
@@ -94,11 +100,11 @@ function info(day) {
 async function api(body, path = '/api/data') {
   const r = await fetch(path, {
     method: body ? 'POST' : 'GET',
-    headers: { Authorization: 'Bearer ' + store.get(), 'Content-Type': 'application/json' },
+    headers: { Authorization: 'Bearer ' + encodeURIComponent(store.get()), 'Content-Type': 'application/json' },
     body: body && JSON.stringify(body)
   });
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401) { logout(); throw new Error('401'); }
+  if (r.status === 401) { login(); throw new Error('401'); }
   if (!r.ok) throw new Error(j.error || 'Không kết nối được máy chủ');
   return j;
 }
@@ -119,30 +125,9 @@ async function send(body) {
   catch (e) { if (e.message !== '401') alert(e.message); return false; }
 }
 
-function logout() {
-  store.set(''); data = sel = lastView = undefined; tab = 'day';
-  $('#dlg').close(); login();
-}
-function login(register = false) {
-  $('#app').classList.remove('anim');
-  $('#app').innerHTML = `<form class="card" id="f"><h1>Sổ calo</h1>
-    <label>Tên đăng nhập<input name="username" autocomplete="username" autocapitalize="none" autocorrect="off" required minlength="3" maxlength="20"></label>
-    <label>Mật khẩu<input name="password" type="password" autocomplete="${register ? 'new-password' : 'current-password'}" required minlength="8"></label>
-    <button class="btn">${register ? 'Tạo tài khoản' : 'Đăng nhập'}</button>
-    ${register ? '<p class="mute" style="margin-top:10px">Không có email nên hãy nhớ kỹ mật khẩu.</p>' : ''}
-    <button type="button" class="btn ghost" id="sw">${register ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Đăng ký'}</button></form>`;
-  $('#sw').onclick = () => login(!register);
-  $('#f').onsubmit = async (e) => {
-    e.preventDefault();
-    const b = e.target.querySelector('.btn'); b.disabled = true;
-    try {
-      const r = await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: register ? 'register' : 'login', ...Object.fromEntries(new FormData(e.target)) }) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || 'Không kết nối được máy chủ');
-      store.set(j.token); await load();
-    } catch (err) { alert(err.message); b.disabled = false; }
-  };
+function login() {
+  $('#app').innerHTML = `<form class="card" id="f"><h1>Sổ calo</h1><label>Mật khẩu<input type="password" id="pw" required autocomplete="current-password"></label><button class="btn">Vào</button></form>`;
+  $('#f').onsubmit = (e) => { e.preventDefault(); store.set($('#pw').value); load(); };
 }
 
 function modal(title, fields, onSave) {
@@ -157,7 +142,7 @@ function modal(title, fields, onSave) {
   d.showModal();
 }
 const addMeal = () => modal('Thêm calo ăn vào',
-  `<label>Số calo<input name="kcal" type="number" inputmode="numeric" min="1" max="10000" required autofocus></label><label>Món (không bắt buộc)<input name="name" maxlength="80" placeholder="Bữa trưa"></label>`,
+  `<label>Số calo<input name="kcal" type="number" inputmode="numeric" min="1" max="10000" required autofocus></label><label>Món (không bắt buộc)<input name="name" maxlength="80" placeholder="Bữa trưa"></label>${macroFields()}`,
   (v) => send({ action: 'addMeal', day: sel, ...v }));
 const editActive = () => modal('Calo vận động',
   `<label>Tổng calo vận động trong ngày<input name="kcal" type="number" inputmode="numeric" min="0" max="10000" value="${info(sel).active}" required></label>`,
@@ -194,7 +179,7 @@ function askAI() {
     go.disabled = true;
     try {
       if (items) {
-        const list = [...out.querySelectorAll('.it')].map(r => ({ name: r.querySelector('.n').value, kcal: r.querySelector('.k').value }))
+        const list = [...out.querySelectorAll('.it')].map(r => Object.fromEntries([['name', '.n'], ['kcal', '.k'], ['protein', '.protein'], ['carb', '.carb'], ['fat', '.fat']].map(([k, c]) => [k, r.querySelector(c).value])))
           .filter(i => Number(i.kcal) > 0);
         if (!list.length) throw new Error('Không có món nào để lưu');
         if (await send({ action: 'addMeals', day, items: list })) d.close();
@@ -208,11 +193,112 @@ function askAI() {
       if (!res.items.length) throw new Error('Không nhận ra món ăn, hãy mô tả rõ hơn');
       items = res.items;
       out.innerHTML = '<p class="mute" style="margin-top:12px">Số ước tính, sửa lại nếu cần. Xóa trắng ô calo để bỏ món.</p>' + items.map(i =>
-        `<div class="it" style="display:grid;grid-template-columns:1fr 90px;gap:8px"><input class="n" aria-label="Tên món" value="${esc(i.name)}" maxlength="80"><input class="k" aria-label="Calo" type="number" inputmode="numeric" min="1" max="10000" value="${i.kcal}"></div>`).join('');
+        `<div class="it" style="border-top:1px solid var(--line);padding:6px 0"><div style="display:grid;grid-template-columns:1fr 90px;gap:8px"><input class="n" aria-label="Tên món" value="${esc(i.name)}" maxlength="80"><input class="k" aria-label="Calo" type="number" inputmode="numeric" min="1" max="10000" value="${i.kcal}"></div>${macroFields(i)}</div>`).join('');
       go.textContent = 'Lưu vào ngày ' + short(day);
     } catch (err) {
       if (err.message !== '401') alert(err.message);
       if (!items) go.textContent = 'Phân tích';
+    } finally { go.disabled = false; }
+  };
+  d.showModal();
+}
+
+const GOALS = { cut: 'Giảm mỡ', maintain: 'Giữ cân', bulk: 'Tăng cơ' };
+const MACROS = [['protein', 'Đạm (protein)', '#2f6bff', 4], ['carb', 'Tinh bột (carb)', '#f5a300', 4], ['fat', 'Chất béo (fat)', '#8b5cf6', 9]];
+const phaseFor = (day) => data.phases.find(p => p.start_day <= day && (!p.end_day || p.end_day >= day));
+const macroFields = (v = {}) => `<div class="three">${[['protein', 'Đạm (g)'], ['carb', 'Carb (g)'], ['fat', 'Béo (g)']].map(([k, t]) =>
+  `<label>${t}<input class="${k}" name="${k}" type="number" inputmode="decimal" step="0.1" min="0" max="1000" value="${v[k] ?? ''}"></label>`).join('')}</div>`;
+
+function macroCard(x) {
+  const p = phaseFor(x.day);
+  const got = Object.fromEntries(MACROS.map(([k]) => [k, x.meals.reduce((s, m) => s + (Number(m[k]) || 0), 0)]));
+  const unknown = x.meals.filter(m => m.protein == null && m.carb == null && m.fat == null).length;
+  const rows = MACROS.map(([k, t, c]) => `<div class="row"><span>${t}</span><span><b>${fmt(got[k])}</b>${p ? ' / ' + fmt(p[k]) : ''} g</span></div>
+    <div class="bar-bg"><i style="width:${p && p[k] ? Math.min(100, got[k] / p[k] * 100) : 0}%;background:${c}"></i></div>`).join('');
+  let tip = '<button class="btn ghost" onclick="tab=\'settings\';render()">Đặt mục tiêu để xem gợi ý</button>';
+  if (p) {
+    const left = p.kcal - x.eaten, need = p.protein - got.protein;
+    tip = `<div class="row"><span class="mute">${GOALS[p.goal]} · mục tiêu ${fmt(p.kcal)} kcal</span><b>${left >= 0 ? 'còn ' + fmt(left) : 'vượt ' + fmt(-left)}</b></div>
+      <div class="mute" style="margin-top:6px">${need > 10 ? `Còn thiếu khoảng ${fmt(need)} g đạm. Nguồn đạm: trứng, sữa chua Hy Lạp, đậu hũ, đậu nành, ức gà, cá.`
+        : left < 0 ? 'Đã qua mục tiêu calo hôm đó, không cần ăn bù hay cắt bớt gấp.' : 'Đạm đã gần đủ, phần còn lại chia cho carb và chất béo.'}</div>`;
+  }
+  if (p && p.kcal - x.eaten >= 100) tip += '<button class="btn" onclick="askSuggest()">🍽️ Gợi ý 3 món cho phần còn lại</button>';
+  return `<div class="card"><h2>Macro</h2>${rows}${tip}${unknown ? `<div class="mute" style="margin-top:6px">${unknown} món chưa có macro nên tổng đang thấp hơn thực tế.</div>` : ''}</div>`;
+}
+
+// Gợi ý mục tiêu (mức tham khảo phổ biến cho người có tập luyện)
+function suggest(goal) {
+  const s = data.settings, w = Number(s.weight_kg);
+  const recent = data.days.filter(d => d.day >= addDays(data.today, -14) && d.day < data.today && d.active_kcal > 0);
+  const active = recent.length ? recent.reduce((a, d) => a + d.active_kcal, 0) / recent.length : 0;
+  const adj = { cut: -400, maintain: 0, bulk: 250 }[goal];
+  const kcal = Math.round(Math.max(s.resting_kcal, s.resting_kcal + active + adj) / 10) * 10;
+  const protein = Math.round(w * { cut: 2, maintain: 1.6, bulk: 1.8 }[goal]);
+  const fat = Math.round(w * { cut: 0.8, maintain: 0.9, bulk: 1 }[goal]);
+  return { kcal, protein, fat, carb: Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4)), active: Math.round(active), days: recent.length };
+}
+
+function goalCard() {
+  if (!data.settings.resting_kcal) return '';
+  return `<form class="card" id="goal"><h2>Mục tiêu theo giai đoạn</h2>
+    <label>Mục tiêu<select name="goal" required><option value="">Chọn</option>${Object.entries(GOALS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
+    <label>Từ ngày<input name="start_day" type="date" value="${data.today}" required></label>
+    <label>Đến ngày (không bắt buộc)<input name="end_day" type="date"></label>
+    <label>Calo mỗi ngày<input name="kcal" type="number" inputmode="numeric" min="800" max="8000" required></label>
+    ${macroFields()}<div class="mute" id="why" style="margin-top:8px">Chọn mục tiêu để app gợi ý, bạn sửa lại được.</div><button class="btn">Lưu giai đoạn</button></form>
+  ${data.phases.length ? `<div class="card"><h2>Các giai đoạn</h2><ul>${data.phases.map(p =>
+    `<li><span><b>${GOALS[p.goal]}</b><br><span class="mute">${short(p.start_day)} – ${p.end_day ? short(p.end_day) : 'đến nay'} · ${fmt(p.kcal)} kcal · Đ ${p.protein} · C ${p.carb} · B ${p.fat}</span></span><button aria-label="Xóa" onclick="delPhase('${p.start_day}')">✕</button></li>`).join('')}</ul></div>` : ''}`;
+}
+const delPhase = (start_day) => confirm('Xóa giai đoạn này?') && send({ action: 'deletePhase', start_day });
+
+function bindGoal() {
+  const f = $('#goal');
+  if (!f) return;
+  const el = f.elements;
+  el.goal.onchange = () => {
+    if (!el.goal.value) return;
+    const g = suggest(el.goal.value);
+    for (const k of ['kcal', 'protein', 'carb', 'fat']) el[k].value = g[k];
+    $('#why').textContent = g.days ? `Tính từ calo nghỉ + vận động trung bình ${fmt(g.active)} kcal (${g.days} ngày gần đây).` : 'Chưa có dữ liệu vận động nên mới tính theo calo nghỉ, bạn có thể tăng thêm.';
+  };
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    if (await send({ action: 'savePhase', ...Object.fromEntries(new FormData(f)) })) alert('Đã lưu mục tiêu');
+  };
+}
+
+function askSuggest() {
+  const d = $('#dlg'), day = sel, x = info(day), p = phaseFor(day);
+  const remaining = { kcal: Math.max(0, p.kcal - x.eaten) };
+  for (const [k] of MACROS) remaining[k] = Math.max(0, Math.round(p[k] - x.meals.reduce((s, m) => s + (Number(m[k]) || 0), 0)));
+  const line = (v) => `${fmt(v.kcal)} kcal · Đ ${fmt(v.protein)} · C ${fmt(v.carb)} · B ${fmt(v.fat)} g`;
+  let note = ''; try { note = localStorage.getItem('note') || ''; } catch {}
+  d.innerHTML = `<form><h2>Gợi ý món</h2><div class="mute">Còn lại: <b>${line(remaining)}</b></div>
+    <label>Ghi chú (không bắt buộc)<input name="note" maxlength="200" value="${esc(note)}" placeholder="ăn chay, không hải sản, dưới 50k…"></label>
+    <div id="out"></div><button class="btn" id="go">Gợi ý</button>
+    <button type="button" id="x" style="width:100%;padding:10px" class="mute">Đóng</button></form>`;
+  const out = d.querySelector('#out'), go = d.querySelector('#go');
+  d.querySelector('#x').onclick = () => d.close();
+  d.querySelector('form').onsubmit = async (e) => {
+    e.preventDefault();
+    const text = e.target.elements.note.value.trim();
+    try { localStorage.setItem('note', text); } catch {}
+    go.disabled = true; go.textContent = 'Đang nghĩ món…'; out.innerHTML = '';
+    try {
+      const { items } = await api({ remaining, text }, '/api/ai');
+      if (!items.length) throw new Error('Chưa nghĩ ra món, bấm lại thử');
+      const total = Object.fromEntries(['kcal', 'protein', 'carb', 'fat'].map(k => [k, items.reduce((s, i) => s + i[k], 0)]));
+      out.innerHTML = '<ul style="margin-top:12px">' + items.map((i, n) => `<li style="display:block"><b>${esc(i.name)}</b><div>${esc(i.portion)}</div><div class="mute">${line(i)}</div><button type="button" class="btn ghost" data-i="${n}">+ Đã ăn món này</button></li>`).join('') + `</ul><div class="mute">Cả ba: ${line(total)}. Số liệu là ước tính.</div>`;
+      out.querySelectorAll('[data-i]').forEach(b => b.onclick = async () => {
+        const i = items[b.dataset.i];
+        b.disabled = true;
+        const ok = await send({ action: 'addMeal', day, name: `${i.name} (${i.portion})`, kcal: i.kcal, protein: i.protein, fat: i.fat, carb: i.carb });
+        if (ok) b.textContent = 'Đã thêm ✓'; else b.disabled = false;
+      });
+      go.textContent = 'Gợi ý món khác';
+    } catch (err) {
+      if (err.message !== '401') alert(err.message);
+      go.textContent = 'Gợi ý';
     } finally { go.disabled = false; }
   };
   d.showModal();
@@ -264,29 +350,32 @@ function dayView() {
     </div>
   </div>
   <button class="btn" onclick="askAI()">✨ Ước tính bằng AI</button>
+  ${macroCard(x)}
   <div class="card"><h2>Đã ăn</h2><ul>${x.meals.length ? [...x.meals].sort((a, b) => a.id - b.id).map(m =>
-    `<li><span>${esc(m.name || 'Không tên')}</span><span><b>${fmt(m.kcal)}</b> kcal</span><button aria-label="Xóa" onclick="delMeal(${Number(m.id)})">✕</button></li>`).join('') : '<li class="mute">Chưa có mục nào</li>'}</ul></div>
+    `<li><span>${esc(m.name || 'Không tên')}${m.protein != null || m.carb != null || m.fat != null ? `<br><span class="mute">Đ ${fmt(m.protein || 0)} · C ${fmt(m.carb || 0)} · B ${fmt(m.fat || 0)} g</span>` : ''}</span><span><b>${fmt(m.kcal)}</b> kcal</span><button aria-label="Xóa" onclick="delMeal(${Number(m.id)})">✕</button></li>`).join('') : '<li class="mute">Chưa có mục nào</li>'}</ul></div>
   <div class="card"><h2>7 ngày</h2>${chart([...Array(7)].map((_, i) => info(addDays(sel, i - 6))))}<div class="mute">Cột lên là dư, cột xuống là âm.</div></div>
   <button class="fab" aria-label="Thêm calo" onclick="addMeal()">+</button>`;
 }
 
+// Tổng kết chỉ tính ngày đã kết thúc: n ngày tính đến hôm qua
 function period(n) {
-  const from = addDays(data.today, 1 - n);
+  const to = addDays(data.today, -1), from = addDays(data.today, -n);
   const days = [...Array(n)].map((_, i) => info(addDays(from, i)));
   const list = days.filter(d => d.logged);
   const total = list.reduce((s, d) => s + d.diff, 0);
-  return { from, days, list, total, avg: list.length ? total / list.length : 0, low: list.filter(d => d.diff < 0).length, active: list.reduce((s, d) => s + d.active, 0) };
+  return { from, to, days, list, total, avg: list.length ? total / list.length : 0, low: list.filter(d => d.diff < 0).length, active: list.reduce((s, d) => s + d.active, 0) };
 }
 
 function sumView() {
-  const { list, total, avg, low, active } = period(range);
+  const { from, to, list, total, avg, low, active } = period(range);
   let run = 0;
   const pts = [0, ...list.map(d => run += d.diff)];
   const lo = Math.min(...pts), span = (Math.max(...pts) - lo) || 1;
   const xy = pts.map((v, i) => `${4 + i / (pts.length - 1 || 1) * 328},${96 - (v - lo) / span * 88}`).join(' ');
   return `<h1>Tiến trình</h1>
+  <div class="mute">${short(from)} – ${short(to)} · hôm nay được tính từ ngày mai</div>
   <div class="seg"><button class="${range === 7 ? 'on' : ''}" onclick="range=7;render()">Tuần</button><button class="${range === 30 ? 'on' : ''}" onclick="range=30;render()">Tháng</button></div>
-  ${!list.length ? '<div class="card mute">Chưa có ngày nào nhập calo ăn vào.</div>' : `
+  ${!list.length ? '<div class="card mute">Chưa có ngày nào đã kết thúc có nhập calo ăn vào.</div>' : `
   <div class="card"><div class="mute">Tổng chênh lệch ${range} ngày</div><div class="big ${cls(total)}" data-count="${total}">${signed(total)}</div>
     <div class="stats"><div><span class="mute">TB/ngày</span><strong>${signed(avg)}</strong></div><div><span class="mute">Ngày âm</span><strong>${low}/${list.length}</strong></div><div><span class="mute">Vận động</span><strong>${fmt(active)}</strong></div></div></div>
   <button class="btn" onclick="shareImage()">Chia sẻ ảnh ${range === 7 ? 'tuần' : 'tháng'}</button>
@@ -313,7 +402,7 @@ function drawCard(n) {
   g.fillStyle = '#17171c'; g.fillRect(0, 0, 1080, 1920);
   box(80, 110, 120, 12, 6, '#fc5200');
   text(n === 7 ? 'TUẦN CỦA TÔI' : 'THÁNG CỦA TÔI', 80, 220, 64);
-  text(`${short(p.from)} – ${short(data.today)}`, 80, 285, 38, '#a5a5b0', 500);
+  text(`${short(p.from)} – ${short(p.to)}`, 80, 285, 38, '#a5a5b0', 500);
   text(signed(p.total), 80, 540, 190, p.total > 0 ? '#ff6b81' : '#35d08a');
   text(`kcal ${p.total > 0 ? 'dư' : 'âm'} trong ${p.list.length} ngày đã ghi`, 80, 610, 38, '#a5a5b0', 500);
   [['TB/ngày', signed(p.avg)], ['Ngày âm', `${p.low}/${p.list.length}`], ['Vận động', fmt(p.active)]].forEach(([k, v], i) => {
@@ -357,9 +446,81 @@ function shareImage() {
   d.showModal();
 }
 
+const METRICS = { weight: ['Cân nặng', 'kg'], fat: ['Body fat', '%'], neck: ['Vòng cổ', 'cm'], chest: ['Vòng ngực', 'cm'], waist: ['Vòng bụng', 'cm'], hip: ['Vòng mông', 'cm'], arm: ['Bắp tay', 'cm'], calf: ['Bắp chân', 'cm'] };
+const dec = (n) => Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
+
+// Công thức US Navy (đơn vị cm). Thiếu số đo thì trả null
+function bodyFat(m) {
+  const { sex, height_cm: h } = data.settings;
+  if (!sex || !h || !m.waist || !m.neck || (sex === 'female' && !m.hip)) return null;
+  const girth = sex === 'male' ? m.waist - m.neck : Number(m.waist) + Number(m.hip) - m.neck;
+  if (girth <= 0) return null;
+  const density = sex === 'male'
+    ? 1.0324 - 0.19077 * Math.log10(girth) + 0.15456 * Math.log10(h)
+    : 1.29579 - 0.35004 * Math.log10(girth) + 0.221 * Math.log10(h);
+  const fat = 495 / density - 450;
+  return fat >= 3 && fat <= 60 ? Math.round(fat * 10) / 10 : null;
+}
+
+const series = (k) => data.measures.map(m => ({ day: m.day, v: k === 'fat' ? bodyFat(m) : m[k] == null ? null : Number(m[k]) })).filter(p => p.v != null);
+
+function lineChart(pts, goal) {
+  const vals = pts.map(p => p.v).concat(goal ?? []);
+  const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
+  const t0 = Date.parse(pts[0].day), dt = Date.parse(pts.at(-1).day) - t0;
+  const x = (p) => dt ? 8 + (Date.parse(p.day) - t0) / dt * 320 : 168, y = (v) => 110 - (v - lo) / span * 88;
+  return `<svg viewBox="0 0 336 140" width="100%">
+    ${goal != null ? `<line x1="0" x2="336" y1="${y(goal)}" y2="${y(goal)}" stroke="var(--good)" stroke-dasharray="5 5"/><text x="336" y="${y(goal) - 5}" text-anchor="end">Mục tiêu ${dec(goal)}</text>` : ''}
+    <polyline class="trend" pathLength="1" points="${pts.map(p => `${x(p)},${y(p.v)}`).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/>
+    ${pts.map(p => `<circle cx="${x(p)}" cy="${y(p.v)}" r="4" fill="var(--accent)"/>`).join('')}
+    <text x="0" y="135">${short(pts[0].day)}</text><text x="336" y="135" text-anchor="end">${short(pts.at(-1).day)}</text></svg>`;
+}
+
+function bodyView() {
+  const [name, unit] = METRICS[metric];
+  const pts = series(metric), goal = data.goals[metric];
+  const last = pts.at(-1), first = pts[0];
+  const change = last ? last.v - first.v : 0;
+  const left = last && goal != null ? goal - last.v : null;
+  const fat = series('fat').at(-1);
+  const latestWeight = series('weight').at(-1);
+  const missing = data.settings.sex === 'female' ? 'vòng cổ, vòng bụng và vòng mông' : 'vòng cổ và vòng bụng';
+  return `<h1>Số đo</h1>
+  <div class="card"><div class="mute">Body fat ước tính</div><div class="big">${fat ? dec(fat.v) + '%' : '—'}</div>
+    <div class="mute">${fat ? `Đo ngày ${short(fat.day)}${latestWeight ? ` · mỡ khoảng ${dec(latestWeight.v * fat.v / 100)} kg, nạc ${dec(latestWeight.v * (1 - fat.v / 100))} kg` : ''}. Sai số khoảng 3–4%.` : `Cần ${missing} trong cùng một lần đo, cùng chiều cao và giới tính ở Cài đặt.`}</div></div>
+  <button class="btn" onclick="addMeasure()">+ Ghi số đo</button>
+  <div class="chips">${Object.entries(METRICS).map(([k, [t]]) => `<button class="${metric === k ? 'on' : ''}" onclick="metric='${k}';render()">${t}</button>`).join('')}</div>
+  <div class="card"><h2>${name}</h2>${!last ? '<div class="mute">Chưa có số đo này.</div>' : `
+    <div class="stats" style="margin:0 0 12px;border:0;padding:0"><div><span class="mute">Hiện tại</span><strong>${dec(last.v)}</strong></div>
+      <div><span class="mute">Thay đổi</span><strong>${change > 0 ? '+' : ''}${dec(change)}</strong></div>
+      <div><span class="mute">Đến mục tiêu</span><strong>${left == null ? '—' : Math.abs(left) < 0.05 ? 'Đạt 🎉' : (left > 0 ? '+' : '') + dec(left)}</strong></div></div>
+    ${lineChart(pts, goal)}<div class="mute">Đơn vị: ${unit}</div>`}</div>
+  <button class="btn ghost" onclick="editGoals()">Đặt mục tiêu số đo</button>
+  ${data.measures.length ? `<div class="card"><h2>Lịch sử</h2><ul>${[...data.measures].reverse().map(m =>
+    `<li><span><b>${short(m.day)}</b><br><span class="mute">${Object.entries(METRICS).map(([k, [t]]) => { const v = k === 'fat' ? bodyFat(m) : m[k]; return v == null ? '' : `${t} ${dec(v)}`; }).filter(Boolean).join(' · ')}</span></span><button aria-label="Xóa số đo" onclick="delMeasure('${m.day}')">✕</button></li>`).join('')}</ul></div>` : ''}`;
+}
+
+const bodyInputs = (keys, values = {}) => `<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px">${keys.map(k =>
+  `<label>${METRICS[k][0]} (${METRICS[k][1]})<input name="${k}" type="number" inputmode="decimal" step="0.1" value="${values[k] ?? ''}"></label>`).join('')}</div>`;
+const FIELDS = ['weight', 'neck', 'chest', 'waist', 'hip', 'arm', 'calf'];
+const addMeasure = () => modal('Ghi số đo',
+  `<label>Ngày đo<input name="day" type="date" value="${data.today}" max="${data.today}" required></label>${bodyInputs(FIELDS)}
+   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="useWeight" value="1" checked style="width:auto;margin:0">Dùng cân nặng này để tính lại calo nghỉ</label>
+   <p class="mute" style="margin-top:8px">Đo buổi sáng, cùng một vị trí mỗi lần. Vòng bụng: nam đo ngang rốn, nữ đo chỗ nhỏ nhất.</p>`,
+  (v) => {
+    // Chỉ cập nhật calo nghỉ khi đây là lần đo mới nhất
+    const newest = data.measures.filter(m => m.weight != null).at(-1);
+    if (newest && v.day < newest.day) delete v.useWeight;
+    return send({ action: 'saveMeasure', ...v });
+  });
+const editGoals = () => modal('Mục tiêu số đo', `<p class="mute">Để trống nếu không đặt.</p>${bodyInputs(['weight', 'fat', ...FIELDS.slice(1)], data.goals)}`,
+  (v) => send({ action: 'saveBodyGoals', ...v }));
+const delMeasure = (day) => confirm('Xóa lần đo này?') && send({ action: 'deleteMeasure', day });
+
 function settingsView() {
   const s = data.settings;
   return `<h1>Cài đặt</h1>
+  ${goalCard()}
   <form class="card" id="set">
     <label>Giới tính<select name="sex" required><option value="">Chọn</option><option value="male" ${s.sex === 'male' ? 'selected' : ''}>Nam</option><option value="female" ${s.sex === 'female' ? 'selected' : ''}>Nữ</option></select></label>
     <label>Cân nặng (kg)<input name="weight_kg" type="number" step="0.1" min="25" max="300" value="${s.weight_kg ?? ''}" required></label>
@@ -367,32 +528,18 @@ function settingsView() {
     <label>Tuổi<input name="age" type="number" min="18" max="110" value="${s.age ?? ''}" required></label>
     <button class="btn">Lưu</button>
   </form>
-  <div class="card"><div class="mute">Calo nghỉ mỗi ngày (ước tính)</div><div class="big">${fmt(s.resting_kcal)} kcal</div></div>
-  <div class="card"><h2>Key Gemini của bạn</h2>
-    <div class="mute">${s.gemini_hint ? 'Đã lưu key kết thúc bằng ••••' + esc(s.gemini_hint) : 'Chưa có key. Tạo tại aistudio.google.com để dùng phần AI.'}<br>Gói miễn phí: Google được dùng ảnh và nội dung gửi lên để cải thiện sản phẩm.</div>
-    <form id="gem"><input name="key" type="password" autocomplete="off" placeholder="Dán key vào đây" required><button class="btn">Lưu key</button></form>
-    ${s.gemini_hint ? '<button class="btn ghost" onclick="removeKey()">Xóa key</button>' : ''}</div>
-  <div class="card"><h2>Shortcut trên iPhone</h2>
-    <div class="mute">${s.has_shortcut ? 'Đã có link. Tạo link mới thì link cũ hết dùng được.' : 'Tạo link riêng để gửi calo vận động.'}</div>
-    <button class="btn ghost" onclick="newToken()">Tạo link Shortcut</button></div>
-  <div class="card"><h2>Tài khoản: ${esc(s.username)}</h2>
-    <button class="btn ghost" onclick="changePassword()">Đổi mật khẩu</button>
-    <button class="btn ghost" onclick="logout()">Đăng xuất</button></div>`;
+  <div class="card"><div class="mute">Calo nghỉ mỗi ngày (ước tính)</div><div class="big">${fmt(s.resting_kcal)} kcal</div></div>`;
 }
 
 function render() {
-  const views = { day: dayView, sum: sumView, settings: settingsView };
-  $('#app').innerHTML = views[tab]() + `<nav>${[['day','Hôm nay'],['sum','Tiến trình'],['settings','Cài đặt']].map(([k, t]) =>
+  const views = { day: dayView, sum: sumView, body: bodyView, settings: settingsView };
+  $('#app').innerHTML = views[tab]() + `<nav>${[['day','Hôm nay'],['sum','Tiến trình'],['body','Số đo'],['settings','Cài đặt']].map(([k, t]) =>
     `<button class="${tab === k ? 'on' : ''}" onclick="tab='${k}';render()">${t}</button>`).join('')}</nav>`;
-  const view = [tab, sel, range].join();
+  const view = [tab, sel, range, metric].join();
   const fresh = view !== lastView; lastView = view;
   $('#app').classList.toggle('anim', fresh);
   if (fresh && !matchMedia('(prefers-reduced-motion:reduce)').matches) countUp();
-  const gem = $('#gem');
-  if (gem) gem.onsubmit = async (e) => {
-    e.preventDefault();
-    if (await send({ action: 'saveGemini', key: new FormData(gem).get('key') })) alert('Đã lưu key');
-  };
+  bindGoal();
   const f = $('#set');
   if (f) f.onsubmit = async (e) => {
     e.preventDefault();
@@ -412,28 +559,6 @@ function countUp() {
     requestAnimationFrame(tick);
   });
 }
-const removeKey = () => confirm('Xóa key Gemini?') && send({ action: 'saveGemini', key: '' });
-async function newToken() {
-  if (data.settings.has_shortcut && !confirm('Link cũ sẽ hết dùng được. Tiếp tục?')) return;
-  try {
-    const { token } = await api({ action: 'newShortcutToken' });
-    const link = `${location.origin}/api/active?key=${token}`;
-    const d = $('#dlg');
-    d.innerHTML = `<h2>Link Shortcut của bạn</h2><p class="mute">Chỉ hiện một lần. Dán vào ô URL trong Shortcut, không cần thêm tiêu đề nào. Đừng gửi link này cho người khác.</p><textarea rows="4" readonly>${esc(link)}</textarea><button class="btn" id="cp">Sao chép</button><button id="x" style="width:100%;padding:10px" class="mute">Đóng</button>`;
-    d.querySelector('#x').onclick = () => d.close();
-    d.querySelector('#cp').onclick = (e) => navigator.clipboard.writeText(link)
-      .then(() => e.target.textContent = 'Đã chép', () => d.querySelector('textarea').select());
-    d.showModal();
-    await load();
-  } catch (e) { if (e.message !== '401') alert(e.message); }
-}
-const changePassword = () => modal('Đổi mật khẩu',
-  `<label>Mật khẩu hiện tại<input name="current" type="password" autocomplete="current-password" required></label><label>Mật khẩu mới<input name="next" type="password" autocomplete="new-password" minlength="8" required></label>`,
-  async (v) => {
-    try { store.set((await api({ action: 'changePassword', ...v })).token); alert('Đã đổi mật khẩu'); return true; }
-    catch (e) { if (e.message !== '401') alert(e.message); return false; }
-  });
-
 document.addEventListener('visibilitychange', () => !document.hidden && data && !$('#dlg').open && load());
 store.get() ? load() : login();
 </script>
