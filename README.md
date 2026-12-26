@@ -13,12 +13,12 @@ Import vào Vercel (Framework: Other), thêm 3 biến:
 |---|---|
 | `SUPABASE_URL` | Project URL |
 | `SUPABASE_SECRET_KEY` | Secret key |
-| `APP_SECRET` | Chuỗi ngẫu nhiên từ 32 ký tự. Đổi chuỗi này thì mọi người phải đăng nhập và lưu lại key Gemini |
+| `APP_SECRET` | Chuỗi bí mật tự đặt, càng dài và ngẫu nhiên càng an toàn. Đổi chuỗi này thì mọi người phải đăng nhập và lưu lại key Gemini |
 
 ## 3. Mỗi người dùng
 1. Mở link, bấm **Đăng ký**.
-2. Cài đặt: nhập thể trạng, dán key Gemini riêng, tạo mã Shortcut.
-3. Shortcut giống bản cũ, đổi URL thành `https://<tên-app-mới>.vercel.app/api/active` và dùng mã của chính mình.
+2. Cài đặt: nhập thể trạng, dán key Gemini riêng, tạo link Shortcut.
+3. Trong Shortcut, dán link riêng vào ô URL, Method POST, JSON có trường `kcal`. Không cần tiêu đề Authorization.
 
 ## Quên mật khẩu
 Chủ app chạy trong SQL Editor (thay tên và mật khẩu tạm từ 8 ký tự):

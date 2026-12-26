@@ -373,8 +373,8 @@ function settingsView() {
     <form id="gem"><input name="key" type="password" autocomplete="off" placeholder="Dán key vào đây" required><button class="btn">Lưu key</button></form>
     ${s.gemini_hint ? '<button class="btn ghost" onclick="removeKey()">Xóa key</button>' : ''}</div>
   <div class="card"><h2>Shortcut trên iPhone</h2>
-    <div class="mute">URL: ${esc(location.origin)}/api/active<br>${s.has_shortcut ? 'Đã có mã. Tạo mã mới thì mã cũ hết dùng được.' : 'Tạo mã riêng để gửi calo vận động.'}</div>
-    <button class="btn ghost" onclick="newToken()">Tạo mã Shortcut</button></div>
+    <div class="mute">${s.has_shortcut ? 'Đã có link. Tạo link mới thì link cũ hết dùng được.' : 'Tạo link riêng để gửi calo vận động.'}</div>
+    <button class="btn ghost" onclick="newToken()">Tạo link Shortcut</button></div>
   <div class="card"><h2>Tài khoản: ${esc(s.username)}</h2>
     <button class="btn ghost" onclick="changePassword()">Đổi mật khẩu</button>
     <button class="btn ghost" onclick="logout()">Đăng xuất</button></div>`;
@@ -414,13 +414,14 @@ function countUp() {
 }
 const removeKey = () => confirm('Xóa key Gemini?') && send({ action: 'saveGemini', key: '' });
 async function newToken() {
-  if (data.settings.has_shortcut && !confirm('Mã cũ sẽ hết dùng được. Tiếp tục?')) return;
+  if (data.settings.has_shortcut && !confirm('Link cũ sẽ hết dùng được. Tiếp tục?')) return;
   try {
     const { token } = await api({ action: 'newShortcutToken' });
+    const link = `${location.origin}/api/active?key=${token}`;
     const d = $('#dlg');
-    d.innerHTML = `<h2>Mã Shortcut của bạn</h2><p class="mute">Chỉ hiện một lần. Trong Shortcut, mục Authorization dán cả dòng dưới đây.</p><textarea rows="3" readonly>Bearer ${esc(token)}</textarea><button class="btn" id="cp">Sao chép</button><button id="x" style="width:100%;padding:10px" class="mute">Đóng</button>`;
+    d.innerHTML = `<h2>Link Shortcut của bạn</h2><p class="mute">Chỉ hiện một lần. Dán vào ô URL trong Shortcut, không cần thêm tiêu đề nào. Đừng gửi link này cho người khác.</p><textarea rows="4" readonly>${esc(link)}</textarea><button class="btn" id="cp">Sao chép</button><button id="x" style="width:100%;padding:10px" class="mute">Đóng</button>`;
     d.querySelector('#x').onclick = () => d.close();
-    d.querySelector('#cp').onclick = (e) => navigator.clipboard.writeText('Bearer ' + token)
+    d.querySelector('#cp').onclick = (e) => navigator.clipboard.writeText(link)
       .then(() => e.target.textContent = 'Đã chép', () => d.querySelector('textarea').select());
     d.showModal();
     await load();
